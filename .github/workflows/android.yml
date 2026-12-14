@@ -23,14 +23,17 @@ jobs:
           git clone --depth 1 --branch froyo-release "$H/platform/packages/apps/Mms" m
           git clone --depth 1 --branch gingerbread-release "$H/platform/frameworks/ex" ex
           git clone --depth 1 --filter=blob:none --sparse --branch froyo-release "$H/platform/frameworks/base" fw
-          git -C fw sparse-checkout set core/java/android/provider core/java/android/annotation core/java/android/database/sqlite core/java/com/google/android/mms core/java/com/google/android/collect
+          git -C fw sparse-checkout set core/java/android/provider core/java/android/annotation core/java/android/database/sqlite core/java/com/google/android/mms core/java/com/google/android/collect core/java/android/os media/java/android/drm/mobile1 telephony/java/com/android/internal/telephony
           git -C fw checkout
-          mkdir -p app/src/main/java/android/{provider,annotation,database/sqlite} app/src/main/java/com/google/android app/src/stubs/java/android/{os,telephony,net} app/src/stubs/java/com/android/internal/{telephony,widget}
+          mkdir -p app/src/main/java/android/{provider,annotation,database/sqlite,os,drm} app/src/main/java/com/google/android app/src/main/java/com/android/internal app/src/stubs/java/android/{os,telephony,net} app/src/stubs/java/com/android/internal/{telephony,widget}
           cp m/AndroidManifest.xml app/src/main/ && cp -rn m/src/* app/src/main/java/ && cp -rn ex/common/java/* app/src/main/java/ && cp -r m/res app/src/main/res
           cp -r fw/core/java/android/annotation app/src/main/java/android/
           cp fw/core/java/android/provider/Telephony.java app/src/main/java/android/provider/
           cp fw/core/java/android/database/sqlite/SqliteWrapper.java app/src/main/java/android/database/sqlite/
+          cp fw/core/java/android/os/SystemProperties.java app/src/main/java/android/os/
           cp -r fw/core/java/com/google/android/{mms,collect} app/src/main/java/com/google/android/
+          cp -r fw/media/java/android/drm/mobile1 app/src/main/java/android/drm/
+          cp -r fw/telephony/java/com/android/internal/telephony app/src/main/java/com/android/internal/
 
           find app/src/main/res -name "*.xml" -exec sed -i -E 's|apk/res/com.android.mms|apk/res-auto|g; s/@\+(drawable|color|dimen|string|style|anim|array|bool|integer)\//@\1\//g' {} +
           sed -i -E 's/android:sharedUserId="[^"]+"//g; s/android:authorities="[^"]+"/android:authorities="com.android.mms.froyo"/g; /<permission /,/\/>/d' app/src/main/AndroidManifest.xml

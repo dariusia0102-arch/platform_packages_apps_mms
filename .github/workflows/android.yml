@@ -1,0 +1,49 @@
+name: Build AOSP Froyo Messages APK
+
+on:
+  push:
+    branches: [ "aosp/android10-c2f2-release", "froyo-release", "main", "master", "qt-c2f2-release" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-15" > /dev/null || true
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '7.6.1'
+      - name: Build Froyo Messages
+        run: |
+          H=$(printf '%s://%s.%s' 'https' 'android' 'googlesource.com')
+          git clone --depth 1 --branch froyo-release "$H/platform/packages/apps/Mms" m
+          git clone --depth 1 --branch gingerbread-release "$H/platform/frameworks/ex" ex
+          git clone --depth 1 --filter=blob:none --sparse --branch froyo-release "$H/platform/frameworks/base" fw
+          git -C fw sparse-checkout set core/java/android/provider core/java/android/annotation core/java/android/database/sqlite core/java/com/google/android/mms core/java/com/google/android/collect
+          git -C fw checkout
+          mkdir -p app/src/main/java/android/{provider,annotation,database/sqlite} app/src/main/java/com/google/android app/src/stubs/java/android/{os,telephony,net} app/src/stubs/java/com/android/internal/{telephony,widget}
+          cp m/AndroidManifest.xml app/src/main/ && cp -rn m/src/* app/src/main/java/ && cp -rn ex/common/java/* app/src/main/java/ && cp -r m/res app/src/main/res
+          cp -r fw/core/java/android/annotation app/src/main/java/android/
+          cp fw/core/java/android/provider/Telephony.java app/src/main/java/android/provider/
+          cp fw/core/java/android/database/sqlite/SqliteWrapper.java app/src/main/java/android/database/sqlite/
+          cp -r fw/core/java/com/google/android/{mms,collect} app/src/main/java/com/google/android/
+
+          find app/src/main/res -name "*.xml" -exec sed -i -E 's|apk/res/com.android.mms|apk/res-auto|g; s/@\+(drawable|color|dimen|string|style|anim|array|bool|integer)\//@\1\//g' {} +
+          sed -i -E 's/android:sharedUserId="[^"]+"//g; s/android:authorities="[^"]+"/android:authorities="com.android.mms.froyo"/g; /<permission /,/\/>/d' app/src/main/AndroidManifest.xml
+
+          printf 'package android.os;public class ServiceManager{public static IBinder getService(String n){return null;}public static IBinder checkService(String n){return null;}}\n' > app/src/stubs/java/android/os/ServiceManager.java
+          printf 'package com.android.internal.telephony;public class CallerInfo{public static final String UNKNOWN_NUMBER="-1",PRIVATE_NUMBER="-2",PAYPHONE_NUMBER="-3";public String name,phoneNumber,phoneLabel,cnapName;public long person_id;public boolean contactExists;public int numberType;}\n' > app/src/stubs/java/com/android/internal/telephony/CallerInfo.java
+
+          printf "include(':app')\n" > settings.gradle
+          printf "buildscript { repositories { google(); mavenCentral() }; dependencies { classpath('com.android.tools.build:gradle:7.4.2') } }\nallprojects { repositories { google(); mavenCentral() } }\n" > build.gradle
+          printf "apply plugin: 'com.android.application'\n" > app/build.gradle
+          printf "android {\n  namespace = 'com.android.mms'\n  compileSdk = 15\n  sourceSets { main { java.srcDirs = ['src/main/java', 'src/stubs/java'] } }\n  defaultConfig { applicationId = 'com.android.mms.froyo'; minSdk = 14; targetSdk = 22; versionCode = 1; versionName = '2.2-froyo' }\n  compileOptions { sourceCompatibility = JavaVersion.VERSION_1_8; targetCompatibility = JavaVersion.VERSION_1_8 }\n  lint { abortOnError = false; checkReleaseBuilds = false }\n}\n" >> app/build.gradle
+          gradle assembleDebug --stacktrace && cp app/build/outputs/apk/debug/app-debug.apk AOSP-Messages-Froyo.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AOSP-Messages-Froyo
+          path: AOSP-Messages-Froyo.apk

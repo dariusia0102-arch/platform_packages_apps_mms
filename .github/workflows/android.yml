@@ -47,6 +47,9 @@ jobs:
           printf 'package com.android.internal;public final class R{public static final class string{public static final int low_memory=android.R.string.ok;}public static final class drawable{public static final int ic_menu_compose=android.R.drawable.ic_menu_edit;}}\n' > app/src/stubs/java/com/android/internal/R.java
           sed -i '/MODE_GET_METADATA_ONLY/d' app/src/main/java/com/android/mms/model/MediaModel.java
           sed -i 's/\bmContext\b/getContext()/g' app/src/main/java/com/android/mms/ui/MessageListItem.java && sed -i 's/\bmCursor\b/getCursor()/g' app/src/main/java/com/android/mms/ui/ConversationListAdapter.java
+          printf 'package com.android.internal;public final class R{public static final class string{public static final int low_memory=android.R.string.ok;}public static final class drawable{public static final int ic_menu_compose=android.R.drawable.ic_menu_edit,ic_menu_play_clip=android.R.drawable.ic_media_play;}public static final class style{public static final int Theme_Dialog_Alert=android.R.style.Theme_Dialog;}}\n' > app/src/stubs/java/com/android/internal/R.java
+          sed -i 's/\bmContext\b/getContext()/g' app/src/main/java/com/android/mms/ui/{AudioAttachmentView,NumberPicker,SlideshowAttachmentView,VideoAttachmentView,SlideListItemView,SlideView,BasicSlideEditorView}.java && sed -i 's/\bmContext\b/context/g' app/src/main/java/com/android/mms/ui/RecipientsAdapter.java
+          find app/src/main/java -name "*.java" -exec sed -i -E '/MODE_CAPTURE_FRAME_ONLY/d; s/retriever\.captureFrame\(\)/retriever.getFrameAtTime()/g; s/mp\.getFrameAt\(1000\)/(Bitmap)null/g; s/Phone\.getDisplayLabel\(([^,]+),([^,]+),([^)]+)\)/Phone.getTypeLabel(\1.getResources(),\2,\3)/g' {} +
 
           find app/src/main/java -name "*.java" -exec sed -i -E 's/ServiceState\.newFromBundle\([^)]+\)/new ServiceState()/g; s/intent\.getExtra\("pdu"\)/intent.getByteArrayExtra("pdu")/g' {} +
 

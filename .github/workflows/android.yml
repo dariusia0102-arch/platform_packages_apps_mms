@@ -53,6 +53,7 @@ jobs:
           sed -zi -E 's/Phone\.getDisplayLabel\(([^,]+),\s*([^,]+),\s*([^)]+)\)/Phone.getTypeLabel(\1.getResources(),\2,\3)/g' app/src/main/java/com/android/mms/ui/RecipientsAdapter.java
           sed -i 's/android\.R\.styleable\.Theme_textColorSecondary/android.R.attr.textColorSecondary/g; s/\bmContext\b/getContext()/g' app/src/main/java/com/android/mms/ui/ConversationListItem.java && sed -i 's/implements CrossProcessCursor {/implements CrossProcessCursor { public int getType(int c){return 0;}/' app/src/main/java/com/android/mms/SuggestionsProvider.java
           sed -i 's/PROJECTION_PHONE\.getResources(),wrap/PROJECTION_PHONE, wrap/' app/src/main/java/com/android/mms/ui/RecipientsAdapter.java
+          sed -i 's/private final Context context;/private final Context mCtx;/; s/context = context;/mCtx = context;/; s/context\.getResources()/mCtx.getResources()/g' app/src/main/java/com/android/mms/ui/RecipientsAdapter.java
 
           find app/src/main/java -name "*.java" -exec sed -i -E 's/ServiceState\.newFromBundle\([^)]+\)/new ServiceState()/g; s/intent\.getExtra\("pdu"\)/intent.getByteArrayExtra("pdu")/g' {} +
 
